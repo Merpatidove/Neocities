@@ -47,32 +47,6 @@
       z-index: 0;
     }
 
-    /* Split glow blobs */
-    .glow-left {
-      position: fixed;
-      left: -200px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 600px;
-      height: 600px;
-      background: radial-gradient(circle, var(--spk-glow) 0%, transparent 70%);
-      pointer-events: none;
-      z-index: 0;
-      transition: opacity 0.5s;
-    }
-    .glow-right {
-      position: fixed;
-      right: -200px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 600px;
-      height: 600px;
-      background: radial-gradient(circle, var(--fuzzy-glow) 0%, transparent 70%);
-      pointer-events: none;
-      z-index: 0;
-      transition: opacity 0.5s;
-    }
-
     /* Layout */
     .page {
       position: relative;
@@ -244,8 +218,6 @@
   </style>
 </head>
 <body>
-  <div class="glow-left"></div>
-  <div class="glow-right"></div>
 
   <div class="page">
     <header>
