@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: deploy-to-neocities
   cancel-in-progress: true
@@ -13,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: bcomnes/deploy-to-neocities@v3
+      - uses: bcomnes/deploy-to-neocities@3aacf5fffcde566990d808cf1015d906aca43ae0 # v3.0.7
         with:
           api_key: ${{ secrets.NEOCITIES_API_TOKEN }}
           dist_dir: site

@@ -17,7 +17,7 @@ Neocities under Settings → (site) → API key.
 
 - A push to `main` deploys `site/` to Neocities.
 - Run the "Pull from neocities" workflow manually to download remote files
-  into `site/` and commit any changes.
+  into `site/` and commit and push any changes.
 
 The deploy action uses `cleanup: false`, so files that exist only on Neocities
 are never deleted.
