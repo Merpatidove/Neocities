@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal — Choose Your Path</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0D1117;
+      --text: #F0F4F8;
+      --muted: #8B95A3;
+      --spk: #3B82F6;
+      --spk-dim: rgba(59,130,246,0.12);
+      --spk-glow: rgba(59,130,246,0.35);
+      --fuzzy: #F59E0B;
+      --fuzzy-dim: rgba(245,158,11,0.12);
+      --fuzzy-glow: rgba(245,158,11,0.35);
+      --map: #14B8A6;
+      --map-dim: rgba(20,184,166,0.12);
+      --map-glow: rgba(20,184,166,0.35);
+      --border: rgba(255,255,255,0.07);
+      --radius: 20px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Ambient grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Split glow blobs */
+    .glow-left {
+      position: fixed;
+      left: -200px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, var(--spk-glow) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.5s;
+    }
+    .glow-right {
+      position: fixed;
+      right: -200px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, var(--fuzzy-glow) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.5s;
+    }
+
+    /* Layout */
+    .page {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px;
+      gap: 48px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+    }
+    .eyebrow {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin-top: 14px;
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      width: 100%;
+      max-width: 1080px;
+    }
+
+    .card {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 44px 36px;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      background: rgba(255,255,255,0.03);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+      overflow: hidden;
+    }
+
+    /* Card shimmer */
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .card.spk::before  { background: var(--spk-dim); }
+    .card.fuzzy::before { background: var(--fuzzy-dim); }
+    .card.map::before { background: var(--map-dim); }
+
+    .card:hover {
+      transform: translateY(-6px);
+    }
+    .card.spk:hover {
+      border-color: var(--spk);
+      box-shadow: 0 0 40px var(--spk-glow), 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .card.fuzzy:hover {
+      border-color: var(--fuzzy);
+      box-shadow: 0 0 40px var(--fuzzy-glow), 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .card.map:hover {
+      border-color: var(--map);
+      box-shadow: 0 0 40px var(--map-glow), 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .card:hover::before { opacity: 1; }
+
+    /* Icon badge */
+    .badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+    .spk .badge  { background: var(--spk-dim); }
+    .fuzzy .badge { background: var(--fuzzy-dim); }
+    .map .badge { background: var(--map-dim); }
+
+    .card-body { flex: 1; }
+    .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .spk  .card-title { color: var(--spk); }
+    .fuzzy .card-title { color: var(--fuzzy); }
+    .map .card-title { color: var(--map); }
+
+    .card-desc {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .arrow {
+      align-self: flex-end;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, border-color 0.2s;
+      font-size: 16px;
+    }
+    .card:hover .arrow { transform: translate(3px, -3px); }
+    .spk:hover  .arrow { border-color: var(--spk); }
+    .fuzzy:hover .arrow { border-color: var(--fuzzy); }
+    .map:hover .arrow { border-color: var(--map); }
+
+    /* Footer note */
+    footer {
+      font-size: 0.8rem;
+      color: rgba(139,149,163,0.5);
+      text-align: center;
+    }
+
+    /* Divider line between cards */
+    .divider {
+      display: none;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      .cards {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .card { padding: 32px 24px; }
+      .card-title { font-size: 1.6rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card, .arrow { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-left"></div>
+  <div class="glow-right"></div>
+
+  <div class="page">
+    <header>
+      <p class="eyebrow">Portal</p>
+      <h1>Where do you want<br>to go?</h1>
+      <p class="sub">Select a destination to continue.</p>
+    </header>
+
+    <nav class="cards">
+      <a href="spk.html" class="card spk">
+        <div class="badge">⚡</div>
+        <div class="card-body">
+          <div class="card-title">SPK</div>
+          <p class="card-desc">Enter the SPK section and access its tools, data, and features.</p>
+        </div>
+        <div class="arrow">↗</div>
+      </a>
+
+      <a href="pakar-mata.html" class="card fuzzy">
+        <div class="badge">〰</div>
+        <div class="card-body">
+          <div class="card-title">Fuzzy</div>
+          <p class="card-desc">Enter the Fuzzy section and explore its logic, models, and outputs.</p>
+        </div>
+        <div class="arrow">↗</div>
+      </a>
+
+      <a href="kabangsarimap.html" class="card map">
+        <div class="badge">🗺️</div>
+        <div class="card-body">
+          <div class="card-title">Map</div>
+          <p class="card-desc">Open the interactive Kambangsari village map — boundaries, places, and local businesses.</p>
+        </div>
+        <div class="arrow">↗</div>
+      </a>
+    </nav>
+
+    <footer>Choose a path to proceed — more destinations coming soon.</footer>
+  </div>
+</body>
+</html>

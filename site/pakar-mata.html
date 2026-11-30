@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Pakar — Diagnosa Gangguan Mata</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --surface2: #f5f4f0;
+    --border: #e8e6e0;
+    --border2: #d4d0c8;
+    --accent: #1a1a2e;
+    --accent2: #16213e;
+    --green: #0a6640;
+    --green-bg: #e8f5ee;
+    --amber: #7a4600;
+    --amber-bg: #fff3e0;
+    --red: #8b1a1a;
+    --red-bg: #fdecea;
+    --blue: #0d3b6e;
+    --blue-bg: #e8f0fb;
+    --text: #1a1a2e;
+    --muted: #6b6b7b;
+    --dim: #9a9aaa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Dotted bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, #c8c4b8 1px, transparent 1px);
+    background-size: 28px 28px;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; position: relative; z-index: 1; }
+
+  /* Top nav */
+  .topnav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .sys-tag {
+    background: var(--accent);
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 6px 16px;
+    border-radius: 4px;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    padding: 8px 16px;
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    background: var(--surface);
+    transition: all 0.2s;
+  }
+  .nav-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Header */
+  header { margin-bottom: 2.5rem; }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  h1 .highlight {
+    background: var(--accent);
+    color: white;
+    padding: 2px 10px;
+    border-radius: 4px;
+  }
+
+  .header-meta {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .meta-item { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .meta-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+
+  /* Progress bar */
+  .progress-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .prog-text { font-size: 13px; font-weight: 600; color: var(--text); }
+  .prog-count { font-size: 12px; color: var(--muted); }
+
+  .prog-track {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+  }
+
+  .prog-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  /* Question card */
+  .question-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.25rem;
+    position: relative;
+  }
+
+  .q-category {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 1rem;
+  }
+
+  .q-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 0.5rem;
+  }
+
+  .q-hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+  }
+
+  /* Answer options */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .opt-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    transition: all 0.18s;
+    width: 100%;
+  }
+
+  .opt-btn:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+
+  .opt-btn.selected {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+  }
+
+  .opt-indicator {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: all 0.18s;
+  }
+
+  .opt-btn.selected .opt-indicator {
+    border-color: rgba(255,255,255,0.4);
+    background: rgba(255,255,255,0.2);
+    color: white;
+  }
+
+  .opt-label { flex: 1; }
+  .opt-cf { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  .opt-btn.selected .opt-cf { color: rgba(255,255,255,0.6); }
+
+  /* Nav buttons */
+  .q-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .btn-back {
+    padding: 12px 24px;
+    background: transparent;
+    border: 1.5px solid var(--border2);
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-back:hover { color: var(--text); border-color: var(--accent); }
+  .btn-back:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .btn-next {
+    flex: 1;
+    padding: 12px 24px;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-next:hover { background: #2d2d4e; }
+  .btn-next:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* CF indicator in question card */
+  .cf-meter {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    font-size: 10px;
+    color: var(--dim);
+    text-align: right;
+  }
+
+  /* Result section */
+  #result-section { display: none; }
+
+  .result-header {
+    background: var(--accent);
+    border-radius: 16px 16px 0 0;
+    padding: 2rem;
+    color: white;
+    margin-bottom: 0;
+  }
+
+  .result-header .r-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 8px;
+  }
+
+  .result-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  .result-header p { font-size: 14px; opacity: 0.7; }
+
+  .result-body {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 16px 16px;
+    padding: 2rem;
+    margin-bottom: 1.25rem;
+  }
+
+  /* CF scores */
+  .cf-scores { margin-bottom: 1.75rem; }
+
+  .cf-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .cf-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .cf-name { width: 160px; font-size: 14px; font-weight: 500; color: var(--text); flex-shrink: 0; }
+  .cf-track { flex: 1; height: 10px; background: var(--surface2); border-radius: 5px; }
+  .cf-fill { height: 100%; border-radius: 5px; transition: width 0.7s cubic-bezier(0.4,0,0.2,1); }
+  .cf-score { width: 50px; text-align: right; font-size: 14px; font-weight: 700; }
+
+  /* Severity badge */
+  .severity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+
+  /* Description box */
+  .desc-box {
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    border-left: 4px solid;
+  }
+
+  .desc-box p { font-size: 14px; line-height: 1.7; }
+
+  /* Evidence table */
+  .evidence-section { margin-bottom: 1.75rem; }
+  .ev-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 1rem; }
+
+  .ev-table { width: 100%; border-collapse: collapse; }
+  .ev-table th {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--dim);
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .ev-table td {
+    font-size: 13px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .ev-table tr:last-child td { border-bottom: none; }
+
+  .ev-yes { color: var(--green); font-weight: 600; }
+  .ev-no { color: var(--dim); }
+
+  /* Recs */
+  .recs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .rec-card {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 1rem;
+    border: 1px solid var(--border);
+  }
+
+  .rec-card-icon { font-size: 20px; margin-bottom: 8px; }
+  .rec-card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .rec-card-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* Restart button */
+  .btn-restart {
+    width: 100%;
+    padding: 1rem;
+    background: transparent;
+    border: 1.5px solid var(--accent);
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 1rem;
+  }
+  .btn-restart:hover { background: var(--accent); color: white; }
+
+  /* KB info */
+  .kb-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 1.25rem;
+  }
+
+  .kb-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 1rem; }
+
+  .kb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+  .kb-card {
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .kb-card h4 { font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+  .kb-card ul { list-style: none; padding: 0; }
+  .kb-card li { font-size: 11px; color: var(--muted); padding: 2px 0; display: flex; align-items: flex-start; gap: 5px; }
+  .kb-card li::before { content: '·'; color: var(--dim); flex-shrink: 0; }
+
+  footer {
+    text-align: center;
+    padding: 2rem 0;
+    color: var(--dim);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 600px) {
+    .kb-grid { grid-template-columns: 1fr; }
+    .header-meta { gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Top nav -->
+  <div class="topnav">
+    <div class="sys-tag">SISTEM PAKAR</div>
+    <a href="fuzzy-mata.html" class="nav-link">← Beralih ke Sistem Fuzzy</a>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <h1>Diagnosa <span class="highlight">Gangguan Mata</span><br>Sistem Pakar</h1>
+    <div class="header-meta">
+      <div class="meta-item"><div class="meta-dot"></div> Forward Chaining</div>
+      <div class="meta-item"><div class="meta-dot"></div> Certainty Factor (CF)</div>
+      <div class="meta-item"><div class="meta-dot"></div> 3 Kondisi Refraksi</div>
+      <div class="meta-item"><div class="meta-dot"></div> 18 Gejala Diagnostik</div>
+    </div>
+  </header>
+
+  <!-- Quiz Section -->
+  <div id="quiz-section">
+    <!-- Progress -->
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span class="prog-text" id="prog-label">Memulai konsultasi...</span>
+        <span class="prog-count" id="prog-count">0 / 18</span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Question card -->
+    <div class="question-card" id="question-card">
+      <div class="cf-meter">Bobot CF: <span id="q-cf-weight">—</span></div>
+      <div class="q-category" id="q-category"></div>
+      <div class="q-text" id="q-text">Memuat pertanyaan...</div>
+      <div class="q-hint" id="q-hint"></div>
+      <div class="options" id="q-options"></div>
+    </div>
+
+    <div class="q-nav">
+      <button class="btn-back" id="btn-back" onclick="prevQ()" disabled>← Kembali</button>
+      <button class="btn-next" id="btn-next" onclick="nextQ()" disabled>Lanjut →</button>
+    </div>
+  </div>
+
+  <!-- Result Section -->
+  <div id="result-section">
+    <div class="result-header" id="r-header">
+      <div class="r-tag">Hasil Diagnosa</div>
+      <h2 id="r-title">—</h2>
+      <p id="r-subtitle">—</p>
+    </div>
+    <div class="result-body">
+      <!-- CF Scores -->
+      <div class="cf-scores">
+        <div class="cf-title">Certainty Factor per Kondisi</div>
+        <div id="cf-bars"></div>
+      </div>
+
+      <!-- Severity -->
+      <div id="r-severity" class="severity-badge"></div>
+
+      <!-- Description -->
+      <div class="desc-box" id="r-desc"></div>
+
+      <!-- Evidence -->
+      <div class="evidence-section">
+        <div class="ev-title">Gejala yang Dikonfirmasi</div>
+        <table class="ev-table">
+          <thead>
+            <tr>
+              <th>Gejala</th>
+              <th>Status</th>
+              <th>Bobot CF</th>
+              <th>Relevansi</th>
+            </tr>
+          </thead>
+          <tbody id="ev-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Reasoning trace -->
+      <div class="evidence-section">
+        <div class="ev-title">Jejak Inferensi Forward Chaining</div>
+        <div id="r-trace" style="font-size:13px;color:var(--muted);line-height:1.8"></div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="evidence-section">
+        <div class="ev-title">Rekomendasi Tindakan</div>
+        <div class="recs-grid" id="r-recs"></div>
+      </div>
+
+      <button class="btn-restart" onclick="restart()">↺ Mulai Konsultasi Ulang</button>
+    </div>
+  </div>
+
+  <!-- Knowledge Base Info -->
+  <div class="kb-section" id="kb-section">
+    <div class="kb-title">Basis Pengetahuan Pakar</div>
+    <div class="kb-grid">
+      <div class="kb-card" style="background:var(--blue-bg);border-color:#b3cde8">
+        <h4 style="color:var(--blue)">Miopi (Rabun Jauh)</h4>
+        <ul>
+          <li>Objek jauh tampak kabur</li>
+          <li>Objek dekat masih jelas</li>
+          <li>Menyipitkan mata saat melihat jauh</li>
+          <li>Sakit kepala sore/malam</li>
+          <li>Lelah mata saat berkendara</li>
+          <li>Mulai memburuk di usia remaja</li>
+        </ul>
+      </div>
+      <div class="kb-card" style="background:var(--green-bg);border-color:#a5d4b8">
+        <h4 style="color:var(--green)">Hiperopi (Rabun Dekat)</h4>
+        <ul>
+          <li>Objek dekat tampak kabur</li>
+          <li>Kesulitan membaca teks kecil</li>
+          <li>Sakit kepala saat membaca</li>
+          <li>Mata lelah setelah membaca</li>
+          <li>Harus menjauhkan buku</li>
+          <li>Lebih jelas melihat jauh</li>
+        </ul>
+      </div>
+      <div class="kb-card" style="background:var(--amber-bg);border-color:#f0c888">
+        <h4 style="color:var(--amber)">Astigmat (Silinder)</h4>
+        <ul>
+          <li>Penglihatan buram semua jarak</li>
+          <li>Garis lurus tampak miring/melengkung</li>
+          <li>Bayangan ganda (ghosting)</li>
+          <li>Silau berlebih di malam hari</li>
+          <li>Kesulitan mengemudi malam</li>
+          <li>Sakit kepala dan mata tegang</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Sistem Pakar Diagnosa Mata · Forward Chaining + Certainty Factor · Untuk keperluan edukasi — bukan pengganti pemeriksaan dokter mata
+  </footer>
+</div>
+
+<script>
+// ==============================
+// KNOWLEDGE BASE — Gejala & CF
+// ==============================
+const questions = [
+  // === PENGLIHATAN JARAK ===
+  {
+    id: 'q1', category: 'Penglihatan Jarak', catColor: '#0d3b6e', catBg: '#e8f0fb',
+    text: 'Bagaimana kejelasan penglihatan Anda saat melihat objek yang jauh (papan tulis, rambu jalan, TV)?',
+    hint: 'Contoh: Apakah tulisan pada papan tulis di kelas tampak kabur dari jarak normal?',
+    cfWeight: 0.9,
+    options: [
+      { label: 'Sangat kabur — hampir tidak bisa membaca', cf: 1.0, tags: ['miopi_tinggi'] },
+      { label: 'Cukup kabur — sedikit kesulitan', cf: 0.6, tags: ['miopi_sedang'] },
+      { label: 'Normal — terlihat dengan jelas', cf: 0, tags: [] },
+      { label: 'Justru lebih jelas dari normal', cf: 0.5, tags: ['hiperopi_hint'] },
+    ]
+  },
+  {
+    id: 'q2', category: 'Penglihatan Jarak', catColor: '#0d3b6e', catBg: '#e8f0fb',
+    text: 'Apakah Anda perlu menyipitkan mata untuk membaca sesuatu yang jauh?',
+    hint: 'Menyipitkan mata membantu fokus sementara dengan memperkecil pupil efektif.',
+    cfWeight: 0.8,
+    options: [
+      { label: 'Ya, selalu', cf: 1.0, tags: ['miopi_tinggi'] },
+      { label: 'Ya, sesekali', cf: 0.5, tags: ['miopi_sedang'] },
+      { label: 'Tidak pernah', cf: 0, tags: [] },
+    ]
+  },
+  // === PENGLIHATAN DEKAT ===
+  {
+    id: 'q3', category: 'Penglihatan Dekat', catColor: '#0a6640', catBg: '#e8f5ee',
+    text: 'Bagaimana kemampuan Anda membaca teks kecil (buku, label produk) dari jarak normal ±30 cm?',
+    hint: 'Jarak baca normal adalah sekitar 30–35 cm dari mata.',
+    cfWeight: 0.9,
+    options: [
+      { label: 'Sangat sulit — teks tampak kabur', cf: 1.0, tags: ['hiperopi_tinggi'] },
+      { label: 'Agak sulit — perlu fokus ekstra', cf: 0.6, tags: ['hiperopi_sedang'] },
+      { label: 'Normal — tidak ada masalah', cf: 0, tags: [] },
+      { label: 'Sangat mudah — justru lebih nyaman baca dekat', cf: 0.3, tags: ['miopi_hint'] },
+    ]
+  },
+  {
+    id: 'q4', category: 'Penglihatan Dekat', catColor: '#0a6640', catBg: '#e8f5ee',
+    text: 'Apakah Anda perlu menjauhkan buku atau ponsel dari wajah agar bisa membaca lebih jelas?',
+    hint: 'Penderita hiperopi sering tanpa sadar menjauhkan objek bacaan.',
+    cfWeight: 0.85,
+    options: [
+      { label: 'Ya, selalu menjauhkan buku', cf: 1.0, tags: ['hiperopi_tinggi'] },
+      { label: 'Ya, kadang-kadang', cf: 0.5, tags: ['hiperopi_sedang'] },
+      { label: 'Tidak — justru mau mendekatkan', cf: 0.4, tags: ['miopi_hint'] },
+      { label: 'Tidak ada masalah', cf: 0, tags: [] },
+    ]
+  },
+  // === DISTORSI GAMBAR ===
+  {
+    id: 'q5', category: 'Distorsi Visual', catColor: '#7a4600', catBg: '#fff3e0',
+    text: 'Apakah garis lurus (seperti tiang listrik, bingkai pintu) tampak bengkok, miring, atau tidak lurus?',
+    hint: 'Ini adalah tanda khas astigmatisme — kornea tidak sempurna sehingga mengubah bentuk objek.',
+    cfWeight: 0.95,
+    options: [
+      { label: 'Ya, terlihat sangat bengkok', cf: 1.0, tags: ['astigmat_tinggi'] },
+      { label: 'Ya, sedikit melengkung', cf: 0.65, tags: ['astigmat_sedang'] },
+      { label: 'Tidak — semua terlihat lurus normal', cf: 0, tags: [] },
+    ]
+  },
+  {
+    id: 'q6', category: 'Distorsi Visual', catColor: '#7a4600', catBg: '#fff3e0',
+    text: 'Apakah Anda melihat bayangan ganda (ghosting) atau penglihatan bertumpuk, terutama pada huruf atau lampu?',
+    hint: 'Ghost image adalah tanda kuat astigmatisme, di mana cahaya difokuskan di beberapa titik sekaligus.',
+    cfWeight: 0.9,
+    options: [
+      { label: 'Ya, sering melihat bayangan berganda', cf: 1.0, tags: ['astigmat_tinggi'] },
+      { label: 'Ya, terutama pada malam hari', cf: 0.7, tags: ['astigmat_sedang'] },
+      { label: 'Kadang-kadang, tidak selalu', cf: 0.4, tags: ['astigmat_ringan'] },
+      { label: 'Tidak pernah', cf: 0, tags: [] },
+    ]
+  },
+  // === KELUHAN MALAM HARI ===
+  {
+    id: 'q7', category: 'Penglihatan Malam', catColor: '#4a0e6e', catBg: '#f3e8fb',
+    text: 'Bagaimana penglihatan Anda di malam hari atau saat cahaya redup?',
+    hint: 'Astigmatisme dan miopi sering memperburuk penglihatan malam karena aberasi optik meningkat saat pupil melebar.',
+    cfWeight: 0.8,
+    options: [
+      { label: 'Sangat buruk — lampu tampak berbentuk bintang/halo besar', cf: 1.0, tags: ['astigmat_tinggi', 'miopi_hint'] },
+      { label: 'Agak sulit — lampu tampak menyilaukan berlebih', cf: 0.65, tags: ['astigmat_sedang'] },
+      { label: 'Normal saja', cf: 0, tags: [] },
+    ]
+  },
+  {
+    id: 'q8', category: 'Penglihatan Malam', catColor: '#4a0e6e', catBg: '#f3e8fb',
+    text: 'Apakah Anda kesulitan mengemudi atau beraktivitas malam hari karena silau lampu kendaraan?',
+    hint: 'Silau berlebih di malam hari bisa mengindikasikan astigmatisme yang belum terkoreksi.',
+    cfWeight: 0.75,
+    options: [
+      { label: 'Ya, sangat kesulitan', cf: 1.0, tags: ['astigmat_tinggi'] },
+      { label: 'Ya, agak terganggu', cf: 0.5, tags: ['astigmat_sedang'] },
+      { label: 'Tidak ada masalah', cf: 0, tags: [] },
+    ]
+  },
+  // === SAKIT KEPALA & KELELAHAN ===
+  {
+    id: 'q9', category: 'Sakit Kepala', catColor: '#6e0a0a', catBg: '#fdecea',
+    text: 'Seberapa sering Anda mengalami sakit kepala yang berhubungan dengan aktivitas melihat (membaca, layar)?',
+    hint: 'Sakit kepala yang memburuk sore hari sering berkaitan dengan kelainan refraksi yang tidak terkoreksi.',
+    cfWeight: 0.7,
+    options: [
+      { label: 'Hampir setiap hari', cf: 1.0, tags: ['hiperopi_sedang', 'astigmat_sedang'] },
+      { label: 'Beberapa kali seminggu', cf: 0.65, tags: ['hiperopi_ringan', 'astigmat_ringan'] },
+      { label: 'Jarang (< 1x seminggu)', cf: 0.2, tags: [] },
+      { label: 'Tidak pernah', cf: 0, tags: [] },
+    ]
+  },
+  {
+    id: 'q10', category: 'Sakit Kepala', catColor: '#6e0a0a', catBg: '#fdecea',
+    text: 'Di bagian mana sakit kepala biasanya terasa paling dominan?',
+    hint: 'Lokasi sakit kepala bisa memberikan petunjuk jenis gangguan refraksi.',
+    cfWeight: 0.65,
+    options: [
+      { label: 'Dahi dan sekitar mata (frontal)', cf: 0.7, tags: ['hiperopi_sedang', 'astigmat_sedang'] },
+      { label: 'Pelipis atau samping kepala', cf: 0.5, tags: ['miopi_ringan', 'astigmat_ringan'] },
+      { label: 'Bagian belakang kepala', cf: 0.3, tags: ['miopi_ringan'] },
+      { label: 'Tidak ada sakit kepala', cf: 0, tags: [] },
+    ]
+  },
+  // === KELELAHAN MATA ===
+  {
+    id: 'q11', category: 'Kelelahan Mata', catColor: '#0d5c6e', catBg: '#e0f4f8',
+    text: 'Berapa lama Anda dapat membaca atau menatap layar tanpa merasakan ketidaknyamanan pada mata?',
+    hint: 'Kelelahan mata dini adalah tanda akomodasi berlebih, sering pada hiperopi dan astigmat.',
+    cfWeight: 0.7,
+    options: [
+      { label: 'Kurang dari 30 menit', cf: 1.0, tags: ['hiperopi_tinggi', 'astigmat_sedang'] },
+      { label: '30 menit – 1 jam', cf: 0.65, tags: ['hiperopi_sedang', 'astigmat_ringan'] },
+      { label: '1–2 jam tanpa masalah', cf: 0.2, tags: [] },
+      { label: 'Lebih dari 2 jam tanpa masalah', cf: 0, tags: [] },
+    ]
+  },
+  {
+    id: 'q12', category: 'Kelelahan Mata', catColor: '#0d5c6e', catBg: '#e0f4f8',
+    text: 'Apakah mata Anda terasa seperti "tegang" atau berat setelah bekerja dengan layar atau buku?',
+    hint: 'Eye strain atau asthenopia adalah gejala umum kelainan refraksi yang belum dikoreksi.',
+    cfWeight: 0.65,
+    options: [
+      { label: 'Ya, selalu terasa berat dan tegang', cf: 1.0, tags: ['astigmat_sedang', 'hiperopi_sedang'] },
+      { label: 'Ya, setelah beberapa jam', cf: 0.5, tags: ['astigmat_ringan', 'hiperopi_ringan'] },
+      { label: 'Kadang-kadang saja', cf: 0.2, tags: [] },
+      { label: 'Tidak pernah', cf: 0, tags: [] },
+    ]
+  },
+  // === RIWAYAT & FAKTOR RISIKO ===
+  {
+    id: 'q13', category: 'Riwayat Keluarga', catColor: '#2d5a1b', catBg: '#edf5e8',
+    text: 'Apakah ada anggota keluarga inti (ayah, ibu, saudara) yang memakai kacamata sejak usia muda?',
+    hint: 'Genetik berperan besar dalam miopi, hiperopi, dan astigmat. Risiko meningkat 2-3x jika orang tua bermasalah refraksi.',
+    cfWeight: 0.6,
+    options: [
+      { label: 'Ya, kedua orang tua berkacamata', cf: 1.0, tags: ['miopi_hint', 'hiperopi_hint', 'astigmat_hint'] },
+      { label: 'Ya, salah satu orang tua', cf: 0.5, tags: ['miopi_hint', 'astigmat_hint'] },
+      { label: 'Tidak ada riwayat keluarga', cf: 0, tags: [] },
+    ]
+  },
+  {
+    id: 'q14', category: 'Usia & Onset', catColor: '#2d5a1b', catBg: '#edf5e8',
+    text: 'Pada usia berapa Anda pertama kali menyadari ada masalah penglihatan?',
+    hint: 'Miopi sering muncul di usia 8–14 tahun. Hiperopi bisa dari lahir. Astigmat bisa muncul kapan saja.',
+    cfWeight: 0.55,
+    options: [
+      { label: 'Anak-anak (< 12 tahun)', cf: 0.8, tags: ['miopi_hint', 'hiperopi_hint'] },
+      { label: 'Remaja (12–18 tahun)', cf: 1.0, tags: ['miopi_tinggi'] },
+      { label: 'Dewasa muda (18–35 tahun)', cf: 0.5, tags: ['astigmat_hint'] },
+      { label: 'Dewasa (> 35 tahun)', cf: 0.6, tags: ['hiperopi_hint'] },
+    ]
+  },
+  // === PERILAKU VISUAL ===
+  {
+    id: 'q15', category: 'Kebiasaan Visual', catColor: '#1a4a5a', catBg: '#e0eff5',
+    text: 'Berapa jam per hari Anda menghabiskan waktu di depan layar (ponsel, komputer, TV)?',
+    hint: 'Paparan layar berkepanjangan dikaitkan dengan perkembangan dan memburuknya miopi.',
+    cfWeight: 0.5,
+    options: [
+      { label: 'Lebih dari 8 jam/hari', cf: 0.8, tags: ['miopi_hint'] },
+      { label: '4–8 jam/hari', cf: 0.5, tags: ['miopi_hint'] },
+      { label: '2–4 jam/hari', cf: 0.2, tags: [] },
+      { label: 'Kurang dari 2 jam/hari', cf: 0, tags: [] },
+    ]
+  },
+  {
+    id: 'q16', category: 'Kebiasaan Visual', catColor: '#1a4a5a', catBg: '#e0eff5',
+    text: 'Apakah Anda sudah pernah memakai kacamata atau lensa kontak sebelumnya?',
+    hint: 'Riwayat penggunaan kacamata mengonfirmasi adanya gangguan refraksi.',
+    cfWeight: 0.75,
+    options: [
+      { label: 'Ya, kacamata minus (miopi)', cf: 1.0, tags: ['miopi_tinggi'] },
+      { label: 'Ya, kacamata plus (hiperopi)', cf: 1.0, tags: ['hiperopi_tinggi'] },
+      { label: 'Ya, kacamata silinder/astigmat', cf: 1.0, tags: ['astigmat_tinggi'] },
+      { label: 'Ya, tetapi saya tidak tahu jenisnya', cf: 0.5, tags: ['miopi_hint', 'hiperopi_hint', 'astigmat_hint'] },
+      { label: 'Belum pernah', cf: 0, tags: [] },
+    ]
+  },
+  // === GEJALA LANJUTAN ===
+  {
+    id: 'q17', category: 'Gejala Lanjutan', catColor: '#5a1a5a', catBg: '#f5e8f5',
+    text: 'Apakah penglihatan Anda tampak buram di SEMUA jarak, baik dekat maupun jauh?',
+    hint: 'Penglihatan buram di semua jarak adalah tanda khas astigmatisme, berbeda dengan miopi/hiperopi yang hanya satu jarak.',
+    cfWeight: 0.9,
+    options: [
+      { label: 'Ya, buram di semua jarak', cf: 1.0, tags: ['astigmat_tinggi'] },
+      { label: 'Buram jauh, jelas dekat', cf: 0.8, tags: ['miopi_tinggi'] },
+      { label: 'Buram dekat, jelas jauh', cf: 0.8, tags: ['hiperopi_tinggi'] },
+      { label: 'Tidak ada masalah yang jelas', cf: 0, tags: [] },
+    ]
+  },
+  {
+    id: 'q18', category: 'Gejala Lanjutan', catColor: '#5a1a5a', catBg: '#f5e8f5',
+    text: 'Apakah Anda merasakan perbedaan ketajaman yang signifikan antara mata kanan dan kiri?',
+    hint: 'Perbedaan besar antara kedua mata (anisometropia) sering dikaitkan dengan astigmatisme atau ambliopia.',
+    cfWeight: 0.7,
+    options: [
+      { label: 'Ya, perbedaan sangat besar', cf: 0.8, tags: ['astigmat_sedang'] },
+      { label: 'Ya, sedikit berbeda', cf: 0.4, tags: ['astigmat_ringan'] },
+      { label: 'Tidak — sama saja', cf: 0, tags: [] },
+    ]
+  },
+];
+
+// ==============================
+// EXPERT SYSTEM ENGINE
+// ==============================
+
+// CF combination formula: CF(A,B) = CF_A + CF_B * (1 - CF_A)
+function combineCF(cf1, cf2) {
+  if (cf1 >= 0 && cf2 >= 0) return cf1 + cf2 * (1 - cf1);
+  if (cf1 < 0 && cf2 < 0) return cf1 + cf2 * (1 + cf1);
+  return (cf1 + cf2) / (1 - Math.min(Math.abs(cf1), Math.abs(cf2)));
+}
+
+function calculateCF(answers) {
+  // Accumulate CF per diagnosis
+  const cfAccum = { miopi: 0, hiperopi: 0, astigmat: 0 };
+
+  const tagCfMap = {
+    miopi_tinggi: { diag: 'miopi', weight: 1.0 },
+    miopi_sedang: { diag: 'miopi', weight: 0.6 },
+    miopi_ringan: { diag: 'miopi', weight: 0.3 },
+    miopi_hint:   { diag: 'miopi', weight: 0.15 },
+    hiperopi_tinggi: { diag: 'hiperopi', weight: 1.0 },
+    hiperopi_sedang: { diag: 'hiperopi', weight: 0.6 },
+    hiperopi_ringan: { diag: 'hiperopi', weight: 0.3 },
+    hiperopi_hint:   { diag: 'hiperopi', weight: 0.15 },
+    astigmat_tinggi: { diag: 'astigmat', weight: 1.0 },
+    astigmat_sedang: { diag: 'astigmat', weight: 0.6 },
+    astigmat_ringan: { diag: 'astigmat', weight: 0.3 },
+    astigmat_hint:   { diag: 'astigmat', weight: 0.15 },
+  };
+
+  answers.forEach(ans => {
+    const q = questions[ans.qIdx];
+    const opt = q.options[ans.optIdx];
+    const qWeight = q.cfWeight;
+
+    opt.tags.forEach(tag => {
+      const mapping = tagCfMap[tag];
+      if (mapping) {
+        const cfContrib = opt.cf * qWeight * mapping.weight;
+        cfAccum[mapping.diag] = combineCF(cfAccum[mapping.diag], cfContrib);
+      }
+    });
+  });
+
+  // Clamp to [0, 1]
+  Object.keys(cfAccum).forEach(k => {
+    cfAccum[k] = Math.max(0, Math.min(1, cfAccum[k]));
+  });
+
+  return cfAccum;
+}
+
+// ==============================
+// UI STATE
+// ==============================
+let currentQ = 0;
+let answers = []; // {qIdx, optIdx}
+
+function render() {
+  const q = questions[currentQ];
+  const pct = ((currentQ) / questions.length) * 100;
+
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-count').textContent = currentQ + ' / ' + questions.length;
+  document.getElementById('prog-label').textContent = 'Pertanyaan ' + (currentQ + 1) + ' dari ' + questions.length;
+
+  // Category badge
+  const catEl = document.getElementById('q-category');
+  catEl.textContent = q.category;
+  catEl.style.background = q.catBg;
+  catEl.style.color = q.catColor;
+  catEl.style.border = '1px solid ' + q.catColor + '33';
+
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-hint').textContent = q.hint;
+  document.getElementById('q-cf-weight').textContent = 'Bobot: ' + q.cfWeight;
+
+  // Options
+  const existing = answers.find(a => a.qIdx === currentQ);
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn' + (existing && existing.optIdx === i ? ' selected' : '');
+    btn.onclick = () => selectOpt(i);
+    btn.innerHTML = `
+      <div class="opt-indicator">${String.fromCharCode(65+i)}</div>
+      <div class="opt-label">
+        <div>${opt.label}</div>
+        <div class="opt-cf">${opt.cf > 0 ? 'CF: +' + opt.cf.toFixed(2) : 'CF: 0'}</div>
+      </div>
+    `;
+    opts.appendChild(btn);
+  });
+
+  document.getElementById('btn-back').disabled = currentQ === 0;
+  updateNextBtn();
+}
+
+function selectOpt(optIdx) {
+  const existing = answers.findIndex(a => a.qIdx === currentQ);
+  if (existing >= 0) answers[existing].optIdx = optIdx;
+  else answers.push({ qIdx: currentQ, optIdx });
+
+  // Re-render options highlight
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach((b, i) => {
+    b.classList.toggle('selected', i === optIdx);
+  });
+
+  updateNextBtn();
+}
+
+function updateNextBtn() {
+  const answered = answers.some(a => a.qIdx === currentQ);
+  const btn = document.getElementById('btn-next');
+  if (currentQ === questions.length - 1) {
+    btn.textContent = answered ? 'Tampilkan Hasil →' : 'Pilih jawaban dulu';
+    btn.disabled = !answered;
+  } else {
+    btn.textContent = answered ? 'Lanjut →' : 'Pilih jawaban dulu';
+    btn.disabled = !answered;
+  }
+}
+
+function nextQ() {
+  if (currentQ < questions.length - 1) {
+    currentQ++;
+    render();
+  } else {
+    showResult();
+  }
+}
+
+function prevQ() {
+  if (currentQ > 0) { currentQ--; render(); }
+}
+
+function showResult() {
+  const cfScores = calculateCF(answers);
+
+  // Find dominant
+  let dominant = 'normal';
+  let domScore = 0.1; // threshold
+  Object.entries(cfScores).forEach(([k, v]) => {
+    if (v > domScore) { dominant = k; domScore = v; }
+  });
+
+  const diagMap = {
+    miopi: {
+      label: 'Miopi — Rabun Jauh',
+      subtitle: 'Gangguan refraksi: bola mata terlalu panjang atau kornea terlalu cembung',
+      color: '#0d3b6e', bg: '#1a2d5a',
+      severity: (s) => s > 0.75 ? {label: 'Tinggi', color: '#e53e3e', bg: '#fde8e8'} : s > 0.45 ? {label: 'Sedang', color: '#d4700a', bg: '#fef3e2'} : {label: 'Ringan', color: '#2d7a2d', bg: '#e8f5e8'},
+      desc: 'Miopi (rabun jauh) adalah kondisi di mana mata terlalu kuat membiaskan cahaya, sehingga sinar cahaya dari objek jauh difokuskan di depan retina, bukan tepat di atasnya. Akibatnya, objek jauh tampak kabur sementara objek dekat masih jelas. Miopi biasanya mulai berkembang pada masa kanak-kanak hingga remaja dan cenderung stabil setelah usia 20-an.',
+      descBorder: '#3182ce', descBg: '#ebf4ff',
+      recs: [
+        { icon: '👓', title: 'Kacamata Lensa Minus', desc: 'Lensa divergen (-) untuk menggeser titik fokus ke retina' },
+        { icon: '👁', title: 'Lensa Kontak', desc: 'Lensa kontak lunak atau rigid gas permeable' },
+        { icon: '⚕', title: 'Operasi LASIK', desc: 'Koreksi permanen dengan laser excimer untuk miopi stabil' },
+        { icon: '🌿', title: 'Pencegahan Progresif', desc: 'Aktivitas outdoor, jauhkan layar dari mata, aturan 20-20-20' },
+      ]
+    },
+    hiperopi: {
+      label: 'Hiperopi — Rabun Dekat',
+      subtitle: 'Gangguan refraksi: bola mata terlalu pendek atau kornea kurang cembung',
+      color: '#0a6640', bg: '#1a4a2e',
+      severity: (s) => s > 0.75 ? {label: 'Tinggi', color: '#e53e3e', bg: '#fde8e8'} : s > 0.45 ? {label: 'Sedang', color: '#d4700a', bg: '#fef3e2'} : {label: 'Ringan', color: '#2d7a2d', bg: '#e8f5e8'},
+      desc: 'Hiperopi (rabun dekat) terjadi ketika cahaya difokuskan di belakang retina, bukan tepat di atasnya. Pada anak dan dewasa muda, otot akomodasi mata bisa mengompensasi hiperopi ringan, sehingga sering tidak terdeteksi dini. Namun, kompensasi terus-menerus ini menyebabkan kelelahan mata dan sakit kepala, terutama setelah membaca atau pekerjaan jarak dekat.',
+      descBorder: '#38a169', descBg: '#f0fff4',
+      recs: [
+        { icon: '👓', title: 'Kacamata Lensa Plus', desc: 'Lensa konvergen (+) untuk menggeser fokus ke retina' },
+        { icon: '🔬', title: 'Pemeriksaan Sikloplegik', desc: 'Tes refraksi dengan tetes mata untuk mengukur hiperopi laten' },
+        { icon: '📏', title: 'Atur Jarak Baca', desc: 'Pertahankan jarak baca 30-40 cm dan pencahayaan cukup' },
+        { icon: '⚕', title: 'Operasi Refraktif', desc: 'LASIK atau lensa intraokular phakik untuk hiperopi tinggi' },
+      ]
+    },
+    astigmat: {
+      label: 'Astigmatisme — Silinder',
+      subtitle: 'Kelainan kornea: permukaan tidak sferis sehingga cahaya fokus di beberapa titik',
+      color: '#7a4600', bg: '#5a3000',
+      severity: (s) => s > 0.75 ? {label: 'Tinggi', color: '#e53e3e', bg: '#fde8e8'} : s > 0.45 ? {label: 'Sedang', color: '#d4700a', bg: '#fef3e2'} : {label: 'Ringan', color: '#2d7a2d', bg: '#e8f5e8'},
+      desc: 'Astigmatisme terjadi ketika kornea (atau lensa mata) memiliki kelengkungan yang tidak simetris — bentuknya lebih seperti bola rugbi daripada bola basket. Akibatnya, cahaya tidak difokuskan pada satu titik di retina, melainkan tersebar, menyebabkan penglihatan buram atau berganda di semua jarak. Astigmatisme sering terjadi bersamaan dengan miopi atau hiperopi.',
+      descBorder: '#d69e2e', descBg: '#fffbeb',
+      recs: [
+        { icon: '👓', title: 'Kacamata Silindris', desc: 'Lensa toric dengan kekuatan berbeda di sumbu berbeda' },
+        { icon: '👁', title: 'Lensa Kontak Toric', desc: 'Lensa kontak khusus untuk koreksi astigmatisme' },
+        { icon: '⚕', title: 'LASIK / PRK', desc: 'Ablasi laser untuk meratakan permukaan kornea' },
+        { icon: '🔍', title: 'Topografi Kornea', desc: 'Pemetaan detail kelengkungan kornea untuk evaluasi lengkap' },
+      ]
+    },
+    normal: {
+      label: 'Penglihatan Normal',
+      subtitle: 'Tidak terdeteksi pola gangguan refraksi yang signifikan',
+      color: '#1a1a2e', bg: '#1a1a2e',
+      severity: () => ({label: 'Normal', color: '#2d7a2d', bg: '#e8f5e8'}),
+      desc: 'Berdasarkan jawaban Anda, sistem pakar tidak mendeteksi pola gejala yang konsisten dengan miopi, hiperopi, atau astigmatisme. Penglihatan Anda tampaknya dalam batas normal. Namun, tetap disarankan untuk melakukan pemeriksaan mata rutin karena beberapa kondisi dapat hadir tanpa gejala yang jelas.',
+      descBorder: '#718096', descBg: '#f7fafc',
+      recs: [
+        { icon: '📅', title: 'Pemeriksaan Rutin', desc: 'Pemeriksaan mata setiap 1-2 tahun meski tidak bergejala' },
+        { icon: '🥕', title: 'Nutrisi Mata', desc: 'Konsumsi vitamin A, lutein, dan zeaxanthin untuk kesehatan retina' },
+        { icon: '💡', title: 'Ergonomi Visual', desc: 'Pencahayaan yang cukup dan jarak layar yang tepat' },
+        { icon: '🌳', title: 'Aktivitas Outdoor', desc: 'Paparan cahaya alami terbukti protektif terhadap perkembangan miopi' },
+      ]
+    }
+  };
+
+  const d = diagMap[dominant];
+  const sev = d.severity(domScore);
+
+  // Header
+  document.getElementById('r-header').style.background = d.bg;
+  document.getElementById('r-title').textContent = d.label;
+  document.getElementById('r-subtitle').textContent = d.subtitle;
+
+  // CF Bars
+  const cfBarsData = [
+    { name: 'Astigmat (Silinder)', cf: cfScores.astigmat, color: '#d4700a' },
+    { name: 'Miopi (Rabun Jauh)', cf: cfScores.miopi, color: '#3182ce' },
+    { name: 'Hiperopi (Rabun Dekat)', cf: cfScores.hiperopi, color: '#38a169' },
+  ];
+  document.getElementById('cf-bars').innerHTML = cfBarsData.map(b => `
+    <div class="cf-row">
+      <div class="cf-name">${b.name}</div>
+      <div class="cf-track"><div class="cf-fill" style="width:${(b.cf*100).toFixed(1)}%;background:${b.color}"></div></div>
+      <div class="cf-score" style="color:${b.color}">${(b.cf*100).toFixed(0)}%</div>
+    </div>
+  `).join('');
+
+  // Severity
+  document.getElementById('r-severity').textContent = 'Tingkat keparahan: ' + sev.label;
+  document.getElementById('r-severity').style.background = sev.bg;
+  document.getElementById('r-severity').style.color = sev.color;
+  document.getElementById('r-severity').style.border = '1px solid ' + sev.color + '44';
+
+  // Description
+  const descEl = document.getElementById('r-desc');
+  descEl.style.borderLeftColor = d.descBorder;
+  descEl.style.background = d.descBg;
+  descEl.innerHTML = `<p style="font-size:14px;line-height:1.7;color:var(--text)">${d.desc}</p>`;
+
+  // Evidence table
+  const evBody = document.getElementById('ev-body');
+  evBody.innerHTML = '';
+  answers.forEach(ans => {
+    const q = questions[ans.qIdx];
+    const opt = q.options[ans.optIdx];
+    const isRelevant = opt.tags.length > 0 && opt.cf > 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-size:13px;color:var(--text);max-width:280px">${q.text.substring(0, 60)}...</td>
+      <td class="${isRelevant ? 'ev-yes' : 'ev-no'}">${isRelevant ? '✓ Positif' : '— Negatif'}</td>
+      <td style="font-size:13px;color:var(--muted)">${opt.cf > 0 ? '+' + opt.cf.toFixed(2) : '0'}</td>
+      <td style="font-size:12px;color:var(--dim)">${opt.tags.filter(t => !t.endsWith('_hint')).join(', ') || '—'}</td>
+    `;
+    evBody.appendChild(tr);
+  });
+
+  // Reasoning trace
+  const positiveAnswers = answers.filter(a => {
+    const opt = questions[a.qIdx].options[a.optIdx];
+    return opt.cf > 0 && opt.tags.length > 0;
+  });
+
+  let trace = '';
+  trace += `<strong>Forward Chaining — ${positiveAnswers.length} gejala positif terdeteksi</strong><br><br>`;
+  positiveAnswers.slice(0, 8).forEach((ans, i) => {
+    const q = questions[ans.qIdx];
+    const opt = q.options[ans.optIdx];
+    trace += `${i+1}. <em>${q.category}</em>: ${opt.label.substring(0, 50)}... → CF=${opt.cf.toFixed(2)}<br>`;
+  });
+  trace += `<br>Hasil CF gabungan: Miopi=${(cfScores.miopi*100).toFixed(0)}% | Hiperopi=${(cfScores.hiperopi*100).toFixed(0)}% | Astigmat=${(cfScores.astigmat*100).toFixed(0)}%<br>`;
+  trace += `<strong>Kesimpulan: ${d.label} (CF = ${(domScore*100).toFixed(0)}%)</strong>`;
+
+  document.getElementById('r-trace').innerHTML = trace;
+
+  // Recs
+  document.getElementById('r-recs').innerHTML = d.recs.map(r => `
+    <div class="rec-card">
+      <div class="rec-card-icon">${r.icon}</div>
+      <div class="rec-card-title">${r.title}</div>
+      <div class="rec-card-desc">${r.desc}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('quiz-section').style.display = 'none';
+  document.getElementById('kb-section').style.display = 'none';
+  document.getElementById('result-section').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restart() {
+  currentQ = 0;
+  answers = [];
+  document.getElementById('quiz-section').style.display = 'block';
+  document.getElementById('kb-section').style.display = 'block';
+  document.getElementById('result-section').style.display = 'none';
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Init
+render();
+</script>
+</body>
+</html>

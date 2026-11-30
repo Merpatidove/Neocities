@@ -1,0 +1,34 @@
+name: Pull from neocities
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull site files from Neocities
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOKEN=${{ secrets.NEOCITIES_API_TOKEN }}
+          curl -fsS -H "Authorization: Bearer $TOKEN" https://neocities.org/api/list -o /tmp/neocities-list.json
+          while IFS= read -r f; do
+            if [ -z "$f" ]; then
+              continue
+            fi
+            mkdir -p "site/$(dirname "$f")"
+            curl -fsS -H "Authorization: Bearer $TOKEN" --get --data-urlencode "path=$f" https://neocities.org/api/download -o "site/$f"
+          done < <(jq -r '.files[] | select(.is_directory==false) | .path' /tmp/neocities-list.json)
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add site
+          if git diff --cached --quiet; then
+            echo "No changes from Neocities"
+          else
+            git commit -m 'chore: pull from neocities'
+            git push
+          fi
